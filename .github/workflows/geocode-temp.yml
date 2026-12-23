@@ -1,0 +1,55 @@
+name: Geocode address (throwaway)
+
+on:
+  push:
+    branches: [geocode-temp]
+
+permissions:
+  contents: write
+
+jobs:
+  geocode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Geocode address via Nominatim
+        run: |
+          python3 - << 'PYEOF'
+          import urllib.request, urllib.parse, json, os, time
+
+          QUERIES = [
+              'Rua Heitor Campos Monteiro 53, São Mamede de Infesta, Matosinhos, Portugal',
+              'Rua Heitor Campos Monteiro, Matosinhos, Portugal',
+          ]
+
+          os.makedirs('geocode-data', exist_ok=True)
+          results = {}
+          for q in QUERIES:
+              url = 'https://nominatim.openstreetmap.org/search?' + urllib.parse.urlencode({
+                  'q': q, 'format': 'jsonv2', 'addressdetails': 1, 'limit': 5,
+              })
+              try:
+                  req = urllib.request.Request(url, headers={'User-Agent': 'MOVESIT-geocode/1.0 (research use)'})
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      data = json.loads(r.read().decode('utf-8'))
+                  print(f'Query: {q!r} -> {len(data)} results', flush=True)
+                  for d in data:
+                      print('  ', d.get('display_name'), d.get('lat'), d.get('lon'), flush=True)
+                  results[q] = data
+              except Exception as e:
+                  print(f'WARN {q!r} failed: {e}', flush=True)
+                  results[q] = {'error': str(e)}
+              time.sleep(1.5)  # Nominatim usage policy: max 1 req/sec
+
+          with open('geocode-data/result.json', 'w', encoding='utf-8') as f:
+              json.dump(results, f, ensure_ascii=False, indent=2)
+          PYEOF
+
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add geocode-data
+          git commit -m "Geocode result for new participant address" || echo "nothing to commit"
+          git push
