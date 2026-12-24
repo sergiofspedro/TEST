@@ -19,8 +19,8 @@ jobs:
           import urllib.request, urllib.parse, json, os, time
 
           QUERIES = [
-              'Rua Heitor Campos Monteiro 53, São Mamede de Infesta, Matosinhos, Portugal',
-              'Rua Heitor Campos Monteiro, Matosinhos, Portugal',
+              'Rua Salgueiro Maia 145, 4460-802 Custóias, Matosinhos, Portugal',
+              'Rua Salgueiro Maia, Custóias, Matosinhos, Portugal',
           ]
 
           os.makedirs('geocode-data', exist_ok=True)
